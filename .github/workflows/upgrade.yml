@@ -1,0 +1,61 @@
+name: Upgrade Minecraft
+
+# Checks daily for a new Minecraft release and opens a PR that bumps
+# @minecraft/* APIs, min_engine_version and the BDS used by the tests.
+#
+# Requires: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+# Optional: secret UPGRADE_PR_TOKEN (fine-grained PAT: contents + pull requests write) so that the
+# opened PR also triggers the CI workflow. With the default token, CI does not run on bot PRs,
+# which is why this workflow runs the checks itself and reports them in the PR body.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upgrade-minecraft
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - id: upgrade
+        run: node tools/cli.ts upgrade
+
+      - if: steps.upgrade.outputs.changed == 'true'
+        id: check
+        continue-on-error: true
+        run: node tools/cli.ts check
+
+      - if: steps.upgrade.outputs.changed == 'true'
+        id: test
+        continue-on-error: true
+        run: node tools/cli.ts test
+
+      - if: steps.upgrade.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.UPGRADE_PR_TOKEN || github.token }}
+          branch: automation/minecraft-${{ steps.upgrade.outputs.minecraft }}
+          delete-branch: true
+          commit-message: "chore: upgrade to Minecraft ${{ steps.upgrade.outputs.minecraft }}"
+          title: "chore: upgrade to Minecraft ${{ steps.upgrade.outputs.minecraft }}"
+          labels: dependencies, minecraft
+          body: |
+            Automated upgrade to **Minecraft ${{ steps.upgrade.outputs.minecraft }}** (BDS ${{ steps.upgrade.outputs.bds }}).
+
+            | Step | Result |
+            |---|---|
+            | Static analysis (`check`) | ${{ steps.check.outcome == 'success' && '✅ passed' || '❌ failed' }} |
+            | BDS smoke test + GameTest (`test`) | ${{ steps.test.outcome == 'success' && '✅ passed' || '❌ failed' }} |
+
+            If something failed, an API probably changed: check out this branch, run `npm run check` / `npm test`, and fix.
+            See the [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for logs.

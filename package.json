@@ -1,0 +1,46 @@
+{
+  "name": "mcbe-addon-template",
+  "version": "0.1.0",
+  "description": "Template for Minecraft Bedrock add-ons: TypeScript + Script API, BDS tests, automated releases",
+  "private": true,
+  "type": "module",
+  "license": "CC0-1.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "node tools/cli.ts setup",
+    "dev": "node tools/cli.ts dev",
+    "build": "node tools/cli.ts build",
+    "deploy": "node tools/cli.ts deploy",
+    "check": "node tools/cli.ts check",
+    "fix": "node tools/cli.ts check --fix",
+    "sync": "node tools/cli.ts sync",
+    "test": "node tools/cli.ts test",
+    "test:smoke": "node tools/cli.ts test smoke",
+    "test:gametest": "node tools/cli.ts test gametest",
+    "package": "node tools/cli.ts package",
+    "bds": "node tools/cli.ts bds",
+    "upgrade": "node tools/cli.ts upgrade",
+    "doctor": "node tools/cli.ts doctor",
+    "cli": "node tools/cli.ts",
+    "version": "node tools/cli.ts sync && git add packs/BP/manifest.json packs/RP/manifest.json test/pack/manifest.json"
+  },
+  "devDependencies": {
+    "@clack/prompts": "1.9.0",
+    "@eslint/js": "10.0.1",
+    "@minecraft/common": "1.3.0",
+    "@minecraft/server": "2.12.0",
+    "@minecraft/server-gametest": "1.0.0-beta.1.26.70-stable",
+    "@minecraft/server-ui": "2.4.0",
+    "@minecraft/vanilla-data": "1.26.70",
+    "@types/node": "26.6.11",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "fflate": "0.8.4",
+    "prettier": "3.10.2",
+    "prismarine-nbt": "2.8.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

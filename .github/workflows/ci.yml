@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: node tools/cli.ts check
+
+  test:
+    name: BDS tests
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - id: bds
+        run: echo "version=$(node -p "require('./addon.config.json').bds.version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: .cache/bds/${{ steps.bds.outputs.version }}-linux
+          key: bds-linux-${{ steps.bds.outputs.version }}
+
+      - name: Smoke test
+        run: node tools/cli.ts test smoke
+      - name: GameTest
+        run: node tools/cli.ts test gametest
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: dist/test-results/
+          if-no-files-found: ignore
+
+      - name: Package
+        run: node tools/cli.ts package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/release/
+
+  template:
+    # Only meaningful while this repository is still the unmodified template.
+    name: Template setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: template
+        run: |
+          if grep -q 805abd9d-696f-4d34-b1bf-dfa52709d463 packs/BP/manifest.json; then echo "is=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.template.outputs.is == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.template.outputs.is == 'true'
+        name: setup → check → build
+        run: |
+          node tools/cli.ts setup --yes --display-name "CI Addon" --namespace ciaddon --skip-install
+          node tools/cli.ts check
+          node tools/cli.ts build --tests

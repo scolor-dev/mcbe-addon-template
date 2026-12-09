@@ -1,0 +1,10 @@
+# pnpm settings (ignored by npm).
+
+# pnpm 11 holds back packages published in the last 24h. Minecraft APIs ship together with
+# the game, and `upgrade` wants them on release day.
+minimumReleaseAgeExclude:
+  - "@minecraft/*"
+
+# esbuild's install script only verifies its platform binary.
+allowBuilds:
+  esbuild: true

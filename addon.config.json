@@ -1,0 +1,19 @@
+{
+  "name": "mcbe-addon-template",
+  "displayName": "MCBE Addon Template",
+  "namespace": "template",
+  "minecraftVersion": "1.26.70",
+  "build": {
+    "minify": false
+  },
+  "bds": {
+    "version": "1.26.70.3",
+    "serverProperties": {}
+  },
+  "test": {
+    "startupTimeoutSec": 180,
+    "smokeSettleSec": 10,
+    "gametestTimeoutSec": 300,
+    "ignoreLogPatterns": []
+  }
+}

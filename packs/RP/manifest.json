@@ -1,0 +1,17 @@
+{
+  "format_version": 3,
+  "header": {
+    "name": "MCBE Addon Template RP",
+    "description": "Resource pack of MCBE Addon Template",
+    "uuid": "029d61c1-564a-4d1c-9972-0f985e65e386",
+    "version": "0.1.0",
+    "min_engine_version": "1.26.70"
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "958d56d2-9d20-46c2-9667-6b3f56bf21b9",
+      "version": "0.1.0"
+    }
+  ]
+}

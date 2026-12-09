@@ -1,0 +1,38 @@
+{
+  "format_version": 3,
+  "header": {
+    "name": "MCBE Addon Template GameTests",
+    "description": "Automated tests. Never ship this pack: it requires the Beta APIs experiment.",
+    "uuid": "fdd996e0-07a9-4195-8404-e04809902dd4",
+    "version": "0.1.0",
+    "min_engine_version": "1.26.70"
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "e3c699f1-a0f2-4e1f-baab-7ca3ae6ee9db",
+      "version": "0.1.0"
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "6c91502d-0e6c-4a93-a7e2-0dba30ec3f85",
+      "version": "0.1.0",
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "805abd9d-696f-4d34-b1bf-dfa52709d463",
+      "version": "0.1.0"
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.12.0"
+    },
+    {
+      "module_name": "@minecraft/server-gametest",
+      "version": "1.0.0-beta"
+    }
+  ]
+}

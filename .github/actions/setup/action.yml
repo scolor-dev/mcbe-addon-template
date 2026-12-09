@@ -1,0 +1,27 @@
+name: Setup
+description: Install Node.js and dependencies with the project's package manager (npm or pnpm, detected from the lockfile).
+
+outputs:
+  package-manager:
+    description: npm or pnpm
+    value: ${{ steps.pm.outputs.name }}
+
+runs:
+  using: composite
+  steps:
+    - id: pm
+      shell: bash
+      run: |
+        if [ -f pnpm-lock.yaml ]; then echo "name=pnpm" >> "$GITHUB_OUTPUT"; else echo "name=npm" >> "$GITHUB_OUTPUT"; fi
+
+    - if: steps.pm.outputs.name == 'pnpm'
+      uses: pnpm/action-setup@v6 # version comes from package.json "packageManager"
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+        cache: ${{ steps.pm.outputs.name }}
+
+    - shell: bash
+      run: |
+        if [ "${{ steps.pm.outputs.name }}" = "pnpm" ]; then pnpm install --frozen-lockfile; else npm ci; fi

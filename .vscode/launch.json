@@ -1,0 +1,17 @@
+{
+  // Script debugging with the "Minecraft Bedrock Debugger" extension.
+  // 1. `npm run dev` (development builds include source maps)
+  // 2. Start this configuration, then in-game run: /script debugger connect
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "minecraft-js",
+      "request": "attach",
+      "name": "Attach to Minecraft",
+      "mode": "listen",
+      "port": 19144,
+      "localRoot": "${workspaceFolder}/src",
+      "sourceMapRoot": "${workspaceFolder}/dist/packs/mcbe-addon-template_BP/scripts"
+    }
+  ]
+}
