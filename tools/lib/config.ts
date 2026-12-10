@@ -35,6 +35,22 @@ export interface AddonConfig {
 
 let cached: AddonConfig | undefined;
 
+/** Returns human readable problems with a raw addon.config.json object (empty = valid). */
+export function validateConfig(c: {
+  name?: string;
+  namespace?: string;
+  minecraftVersion?: string;
+  bds?: { version?: string };
+}): string[] {
+  const problems: string[] = [];
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(c.name ?? "")) problems.push("name must match /^[a-z0-9][a-z0-9_-]*$/");
+  if (!/^[a-z][a-z0-9_]*$/.test(c.namespace ?? "")) problems.push("namespace must match /^[a-z][a-z0-9_]*$/");
+  if (c.namespace === "minecraft") problems.push('namespace must not be "minecraft"');
+  if (!/^\d+\.\d+\.\d+$/.test(c.minecraftVersion ?? "")) problems.push("minecraftVersion must look like 1.26.70");
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(c.bds?.version ?? "")) problems.push("bds.version must look like 1.26.70.3");
+  return problems;
+}
+
 export async function loadConfig(): Promise<AddonConfig> {
   if (cached) return cached;
   if (!existsSync(paths.config)) throw new UserError(`addon.config.json not found at ${paths.config}`);
@@ -45,12 +61,7 @@ export async function loadConfig(): Promise<AddonConfig> {
   };
   const c = await readJson<Raw>(paths.config);
 
-  const problems: string[] = [];
-  if (!/^[a-z0-9][a-z0-9_-]*$/.test(c.name ?? "")) problems.push("name must match /^[a-z0-9][a-z0-9_-]*$/");
-  if (!/^[a-z][a-z0-9_]*$/.test(c.namespace ?? "")) problems.push("namespace must match /^[a-z][a-z0-9_]*$/");
-  if (c.namespace === "minecraft") problems.push('namespace must not be "minecraft"');
-  if (!/^\d+\.\d+\.\d+$/.test(c.minecraftVersion ?? "")) problems.push("minecraftVersion must look like 1.26.70");
-  if (!/^\d+\.\d+\.\d+\.\d+$/.test(c.bds?.version ?? "")) problems.push("bds.version must look like 1.26.70.3");
+  const problems = validateConfig(c);
   if (problems.length) throw new UserError(`Invalid addon.config.json:\n  - ${problems.join("\n  - ")}`);
 
   cached = {

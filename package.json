@@ -19,6 +19,7 @@
     "test": "node tools/cli.ts test",
     "test:smoke": "node tools/cli.ts test smoke",
     "test:gametest": "node tools/cli.ts test gametest",
+    "test:tools": "node --test \"tools/test/**/*.test.ts\"",
     "package": "node tools/cli.ts package",
     "bds": "node tools/cli.ts bds",
     "upgrade": "node tools/cli.ts upgrade",

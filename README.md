@@ -100,7 +100,7 @@ Platform support at a glance:
 ├── test/
 │   ├── gametest/            # GameTests (*.test.ts) + helpers (framework.ts)
 │   └── pack/                # manifest of the test-only behavior pack
-├── tools/                   # the toolchain (cli.ts + commands/ + lib/)
+├── tools/                   # the toolchain (cli.ts + commands/ + lib/ + test/)
 ├── .github/
 │   ├── actions/setup/       # shared "install Node + deps" step (npm/pnpm aware)
 │   └── workflows/           # ci.yml, release.yml, upgrade.yml
@@ -125,6 +125,7 @@ and see built-in help with `node tools/cli.ts <command> --help`.
 | `npm test`              | BDS smoke test + GameTests                                       |
 | `npm run test:smoke`    | BDS smoke test only                                              |
 | `npm run test:gametest` | GameTests only                                                   |
+| `npm run test:tools`    | Unit tests of the toolchain itself                               |
 | `npm run package`       | Create `.mcaddon` / `.mcpack` in `dist/release`                  |
 | `npm run bds`           | Start a local dedicated server with your packs                   |
 | `npm run upgrade`       | Update to the latest Minecraft release                           |
@@ -202,14 +203,19 @@ place to update if Mojang moves them again.
 
 Runs, and reports all failures at the end:
 
-1. `tsc` for game scripts + tests, 2. `tsc` for tools, 3. ESLint, 4. Prettier,
-2. `addon.config.json` and manifest validation (UUID format/uniqueness, module types, script entry, **no beta APIs in
-   shipped packs**), 6. manifests in sync with `package.json`.
+1. `tsc` for game scripts + tests
+2. `tsc` for tools
+3. Unit tests of the toolchain (`tools/test`, Node's built-in `node:test`)
+4. ESLint
+5. Prettier
+6. `addon.config.json` and manifest validation (UUID format/uniqueness, module types, script entry, **no beta APIs in
+   shipped packs**)
+7. Manifests in sync with `package.json`
 
-| Option           | Description                                           |
-| ---------------- | ----------------------------------------------------- |
-| `--fix`          | Apply ESLint/Prettier fixes and re-sync manifests     |
-| `--only <names>` | Subset, comma separated: `types,lint,format,manifest` |
+| Option           | Description                                                |
+| ---------------- | ---------------------------------------------------------- |
+| `--fix`          | Apply ESLint/Prettier fixes and re-sync manifests          |
+| `--only <names>` | Subset, comma separated: `types,unit,lint,format,manifest` |
 
 ### `sync`
 
@@ -242,6 +248,21 @@ JUnit reports are written to `dist/test-results/`. See [Testing](#testing).
 
 Builds in production mode and writes `dist/release/<name>-<version>.mcaddon` (both packs, double-click to import) plus
 one `.mcpack` per pack. `--no-build` packages the existing `dist/packs`.
+
+### `release-notes`
+
+Prints release notes for a tag (default `v<package.json version>`): the commits since the previous `v*` tag, grouped by
+[Conventional Commit](https://www.conventionalcommits.org/) type — breaking changes, `feat`, `fix`, `perf`, other —
+with links, plus install instructions. Version-bump commits made by `npm version` are left out. Works without pull
+requests. Before tagging, it previews what `HEAD` would release.
+
+| Option                | Description                       |
+| --------------------- | --------------------------------- |
+| `-o, --output <file>` | Write to a file instead of stdout |
+
+```sh
+npm run cli -- release-notes
+```
 
 ### `bds`
 
@@ -376,11 +397,11 @@ How a run works: the CLI starts BDS once to create a flat world, stops it, enabl
 
 ## CI / Releases / Upgrades
 
-| Workflow      | Trigger                       | What it does                                                                                               |
-| ------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `ci.yml`      | push to `main`, pull requests | `check` → smoke test → GameTest → `package`; uploads test results and packages as artifacts                |
-| `release.yml` | tag `v*.*.*`                  | verifies tag = `package.json` version, `check`, `test`, `package`, creates a GitHub Release with the files |
-| `upgrade.yml` | daily + manual                | `upgrade`; if anything changed, runs `check` + `test` and opens a PR with the results                      |
+| Workflow      | Trigger                       | What it does                                                                                                                        |
+| ------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`      | push to `main`, pull requests | `check` → smoke test → GameTest → `package`; uploads test results and packages as artifacts                                         |
+| `release.yml` | tag `v*.*.*`                  | verifies tag = `package.json` version, `check`, `test`, `package`, generates release notes, creates a GitHub Release with the files |
+| `upgrade.yml` | daily + manual                | `upgrade`; if anything changed, runs `check` + `test` and opens a PR with the results                                               |
 
 The BDS download is cached per version. The setup step picks npm or pnpm from the lockfile.
 
@@ -391,7 +412,8 @@ npm version patch          # or minor / major / 1.2.0 — bumps package.json, sy
 git push --follow-tags     # release.yml builds, tests and publishes
 ```
 
-Tags with a hyphen (`v1.2.0-beta.1`) become pre-releases. Release notes are generated from merged PRs.
+Tags with a hyphen (`v1.2.0-beta.1`) become pre-releases. Release notes list the commits since the previous tag, grouped
+by type (see [`release-notes`](#release-notes)). Writing commit messages as `feat: …` / `fix: …` makes them read best.
 
 ### Automatic Minecraft upgrades
 

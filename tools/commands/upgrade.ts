@@ -22,7 +22,7 @@ async function packument(name: string): Promise<Packument> {
   return (await res.json()) as Packument;
 }
 
-const cmpSemver = (a: string, b: string) => {
+export const cmpSemver = (a: string, b: string): number => {
   const pa = a.split(/[.-]/).map((x) => Number(x) || 0);
   const pb = b.split(/[.-]/).map((x) => Number(x) || 0);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -37,6 +37,22 @@ const cmpSemver = (a: string, b: string) => {
  * Stable APIs use the `latest` tag; beta-only packages (server-gametest) use
  * `<x>-beta.<gameVersion>-stable`, which is the beta that ships with that game release.
  */
+/** The newest `<x>-beta.<gameVersion>-stable` build, i.e. the beta API shipped with that game release. */
+export function pickGametestVersion(versions: string[], gameVersion: string): string | undefined {
+  const suffix = `-beta.${gameVersion}-stable`;
+  return versions
+    .filter((v) => v.endsWith(suffix))
+    .sort(cmpSemver)
+    .pop();
+}
+
+/** Rewrites version fields in addon.config.json text, keeping the rest of the formatting intact. */
+export function patchConfigText(text: string, gameVersion: string, bdsVersion: string): string {
+  return text
+    .replace(/("minecraftVersion"\s*:\s*")[^"]*(")/, `$1${gameVersion}$2`)
+    .replace(/("bds"\s*:\s*\{[^}]*?"version"\s*:\s*")[^"]*(")/s, `$1${bdsVersion}$2`);
+}
+
 export async function resolveApiVersions(gameVersion: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const latest = async (name: string) => (await packument(name))["dist-tags"]["latest"]!;
@@ -44,11 +60,7 @@ export async function resolveApiVersions(gameVersion: string): Promise<Record<st
   for (const name of ["@minecraft/server", "@minecraft/server-ui", "@minecraft/common"]) out[name] = await latest(name);
 
   const gt = await packument("@minecraft/server-gametest");
-  const suffix = `-beta.${gameVersion}-stable`;
-  const gtMatch = Object.keys(gt.versions)
-    .filter((v) => v.endsWith(suffix))
-    .sort(cmpSemver)
-    .pop();
+  const gtMatch = pickGametestVersion(Object.keys(gt.versions), gameVersion);
   if (gtMatch) out["@minecraft/server-gametest"] = gtMatch;
   else log.warn(`No @minecraft/server-gametest build for ${gameVersion} yet; keeping the current one.`);
 
@@ -102,11 +114,7 @@ export default defineCommand({
     if (dryRun) return 0;
 
     // addon.config.json — patch textually to keep the user's formatting and comments-free layout.
-    let configText = await readFile(paths.config, "utf8");
-    configText = configText
-      .replace(/("minecraftVersion"\s*:\s*")[^"]*(")/, `$1${gameVersion}$2`)
-      .replace(/("bds"\s*:\s*\{[^}]*?"version"\s*:\s*")[^"]*(")/s, `$1${bdsVersion}$2`);
-    await writeFile(paths.config, configText);
+    await writeFile(paths.config, patchConfigText(await readFile(paths.config, "utf8"), gameVersion, bdsVersion));
 
     for (const [name, version] of Object.entries(apis)) {
       for (const deps of [pkg.dependencies, pkg.devDependencies]) if (deps?.[name] !== undefined) deps[name] = version;

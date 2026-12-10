@@ -33,6 +33,12 @@ export default tseslint.config(
     },
   },
 
+  // node:test's test()/describe() return promises the runner awaits itself.
+  {
+    files: ["tools/test/**/*.ts"],
+    rules: { "@typescript-eslint/no-floating-promises": "off" },
+  },
+
   // Plain JS config files.
   {
     files: ["**/*.js"],

@@ -15,12 +15,13 @@ import deploy from "./commands/deploy.ts";
 import dev from "./commands/dev.ts";
 import doctor from "./commands/doctor.ts";
 import pkg from "./commands/package.ts";
+import releaseNotes from "./commands/release-notes.ts";
 import setup from "./commands/setup.ts";
 import sync from "./commands/sync.ts";
 import test from "./commands/test.ts";
 import upgrade from "./commands/upgrade.ts";
 
-const commands: Command[] = [setup, dev, build, deploy, check, sync, test, pkg, bds, upgrade, doctor];
+const commands: Command[] = [setup, dev, build, deploy, check, sync, test, pkg, releaseNotes, bds, upgrade, doctor];
 
 function printOverview(): void {
   console.log(`${paint("bold", "Usage:")} node tools/cli.ts <command> [options]   (or: npm run <command>)\n`);

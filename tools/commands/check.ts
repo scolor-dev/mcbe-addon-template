@@ -18,12 +18,13 @@ export default defineCommand({
   description:
     "Runs every static check CI runs, and reports all failures at the end:\n" +
     "  1. tsc (game scripts + tests)      2. tsc (tools)\n" +
+    "  ·  unit tests of the toolchain (tools/test, node:test)\n" +
     "  3. ESLint                          4. Prettier\n" +
     "  5. addon.config.json + manifest validation (uuids, versions, stable-only APIs)\n" +
     "  6. manifests in sync with package.json",
   options: {
     fix: { type: "boolean", description: "Apply ESLint/Prettier fixes and re-sync manifests" },
-    only: { type: "string", value: "<names>", description: "Comma separated subset: types,lint,format,manifest" },
+    only: { type: "string", value: "<names>", description: "Comma separated subset: types,unit,lint,format,manifest" },
   },
   examples: ["npm run check", "npm run check -- --fix", "npm run check -- --only lint,format"],
   async run({ values }) {
@@ -35,6 +36,13 @@ export default defineCommand({
     if (want("types")) {
       steps.push({ name: "types (scripts)", run: tool("tsc", ["--noEmit", "-p", "tsconfig.json"]) });
       steps.push({ name: "types (tools)", run: tool("tsc", ["--noEmit", "-p", "tools/tsconfig.json"]) });
+    }
+    if (want("unit")) {
+      steps.push({
+        name: "unit tests (tools)",
+        run: async () =>
+          (await run(process.execPath, ["--test", "--test-reporter=dot", "tools/test/**/*.test.ts"])) === 0,
+      });
     }
     if (want("lint")) steps.push({ name: "eslint", run: tool("eslint", [".", ...(fix ? ["--fix"] : [])]) });
     if (want("format")) {

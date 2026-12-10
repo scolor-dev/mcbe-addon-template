@@ -100,7 +100,7 @@
 ├── test/
 │   ├── gametest/            # GameTest（*.test.ts）とヘルパー（framework.ts）
 │   └── pack/                # テスト専用ビヘイビアーパックの manifest
-├── tools/                   # ツール類（cli.ts + commands/ + lib/）
+├── tools/                   # ツール類（cli.ts + commands/ + lib/ + test/）
 ├── .github/
 │   ├── actions/setup/       # 共通の「Node と依存のインストール」（npm / pnpm 自動判定）
 │   └── workflows/           # ci.yml、release.yml、upgrade.yml
@@ -125,6 +125,7 @@ npm scripts はすべて `node tools/cli.ts <command>` の別名です。オプ�
 | `npm test`              | BDS スモークテスト + GameTest                                           |
 | `npm run test:smoke`    | BDS スモークテストのみ                                                  |
 | `npm run test:gametest` | GameTest のみ                                                           |
+| `npm run test:tools`    | ツール自体の単体テスト                                                  |
 | `npm run package`       | `dist/release` に `.mcaddon` / `.mcpack` を生成                         |
 | `npm run bds`           | パックを入れたローカル専用サーバーを起動                                |
 | `npm run upgrade`       | 最新の Minecraft に更新                                                 |
@@ -204,15 +205,16 @@ Mojang がまた場所を変えたときはここだけ直せば済みます。
 
 1. ゲームスクリプトとテストの `tsc`
 2. ツール類の `tsc`
-3. ESLint
-4. Prettier
-5. `addon.config.json` とマニフェストの検証（UUID の形式と重複、モジュール種別、スクリプトのエントリ、**配布パックに beta API を使っていないか**）
-6. マニフェストが `package.json` と同期しているか
+3. ツール自体の単体テスト（`tools/test`、Node 標準の `node:test`）
+4. ESLint
+5. Prettier
+6. `addon.config.json` とマニフェストの検証（UUID の形式と重複、モジュール種別、スクリプトのエントリ、**配布パックに beta API を使っていないか**）
+7. マニフェストが `package.json` と同期しているか
 
-| オプション       | 説明                                                       |
-| ---------------- | ---------------------------------------------------------- |
-| `--fix`          | ESLint / Prettier の自動修正とマニフェストの再同期         |
-| `--only <names>` | 一部だけ実行（カンマ区切り）：`types,lint,format,manifest` |
+| オプション       | 説明                                                            |
+| ---------------- | --------------------------------------------------------------- |
+| `--fix`          | ESLint / Prettier の自動修正とマニフェストの再同期              |
+| `--only <names>` | 一部だけ実行（カンマ区切り）：`types,unit,lint,format,manifest` |
 
 ### `sync`
 
@@ -248,6 +250,21 @@ JUnit 形式のレポートを `dist/test-results/` に出力します。詳し�
 
 本番モードでビルドし、`dist/release/<name>-<version>.mcaddon`（両パック入り。ダブルクリックで取り込めます）と、
 パックごとの `.mcpack` を出力します。`--no-build` を付けると既存の `dist/packs` をそのまま固めます。
+
+### `release-notes`
+
+タグ（既定は `v<package.json のバージョン>`）のリリースノートを出力します。前回の `v*` タグからのコミットを
+[Conventional Commits](https://www.conventionalcommits.org/ja/) の種類ごと（破壊的変更、`feat`、`fix`、`perf`、その他）にまとめ、
+リンクとインストール方法を付けます。`npm version` が作るバージョン番号だけのコミットは除きます。
+PR を使わない運用でも動きます。タグを打つ前に実行すると、`HEAD` をリリースした場合の内容を確認できます。
+
+| オプション            | 説明                                 |
+| --------------------- | ------------------------------------ |
+| `-o, --output <file>` | 標準出力の代わりにファイルへ書き出す |
+
+```sh
+npm run cli -- release-notes
+```
 
 ### `bds`
 
@@ -406,11 +423,11 @@ gameTest(
 
 ## CI / リリース / バージョン追従
 
-| ワークフロー  | きっかけ             | 内容                                                                                                                  |
-| ------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`      | `main` への push、PR | `check` → スモークテスト → GameTest → `package`。テスト結果とパッケージを成果物としてアップロード                     |
-| `release.yml` | `v*.*.*` タグ        | タグと `package.json` のバージョン一致を確認 → `check` → `test` → `package` → GitHub Release を作成してファイルを添付 |
-| `upgrade.yml` | 毎日 + 手動          | `upgrade` を実行し、変更があれば `check` と `test` を実行して結果付きの PR を作成                                     |
+| ワークフロー  | きっかけ             | 内容                                                                                                                                       |
+| ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ci.yml`      | `main` への push、PR | `check` → スモークテスト → GameTest → `package`。テスト結果とパッケージを成果物としてアップロード                                          |
+| `release.yml` | `v*.*.*` タグ        | タグと `package.json` のバージョン一致を確認 → `check` → `test` → `package` → リリースノート生成 → GitHub Release を作成してファイルを添付 |
+| `upgrade.yml` | 毎日 + 手動          | `upgrade` を実行し、変更があれば `check` と `test` を実行して結果付きの PR を作成                                                          |
 
 BDS のダウンロードはバージョンごとにキャッシュします。npm か pnpm かは lockfile から自動で判定します。
 
@@ -421,7 +438,8 @@ npm version patch          # minor / major / 1.2.0 も可。package.json を上�
 git push --follow-tags     # release.yml がビルド・テストして公開
 ```
 
-ハイフン付きのタグ（`v1.2.0-beta.1`）はプレリリースになります。リリースノートはマージされた PR から自動生成されます。
+ハイフン付きのタグ（`v1.2.0-beta.1`）はプレリリースになります。リリースノートには前回のタグからのコミットが種類ごとに並びます
+（[`release-notes`](#release-notes) 参照）。コミットメッセージを `feat: …` / `fix: …` の形で書くと読みやすくなります。
 
 ### Minecraft の自動追従
 

@@ -37,12 +37,12 @@ export interface SetupAnswers {
   pm: PackageManager;
 }
 
-const slugify = (s: string) =>
+export const slugify = (s: string): string =>
   s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "my-addon";
-const toNamespace = (s: string) => {
+export const toNamespace = (s: string): string => {
   const ns = s
     .toLowerCase()
     .replace(/[^a-z0-9_]/g, "")
@@ -50,7 +50,7 @@ const toNamespace = (s: string) => {
   return ns && ns !== "minecraft" ? ns.slice(0, 16) : "myaddon";
 };
 
-const validate = {
+export const validate = {
   name: (v: string | undefined) => (/^[a-z0-9][a-z0-9_-]*$/.test(v ?? "") ? undefined : "Use a-z, 0-9, - and _"),
   namespace: (v: string | undefined) =>
     !/^[a-z][a-z0-9_]*$/.test(v ?? "")

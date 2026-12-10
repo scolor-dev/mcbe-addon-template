@@ -126,11 +126,25 @@ export async function runSmoke(config: AddonConfig, opts: RunOptions): Promise<b
 // GameTest
 // ---------------------------------------------------------------------------
 
-const RUNNING_RE = /Running (\d+) tests? with tag/;
-const NO_TESTS_RE = /No tests found for tag/;
-const PASSED_RE = /^onTestPassed: (\S+)/;
-const FAILED_RE = /^onTestFailed: (\S+?)(?: - (.*))?$/;
-const STARTED_TEST_RE = /^onTestStructureLoaded: (\S+)/;
+export type GameTestEvent =
+  | { kind: "running"; count: number }
+  | { kind: "no-tests" }
+  | { kind: "started"; name: string }
+  | { kind: "passed"; name: string }
+  | { kind: "failed"; name: string; message: string };
+
+/** Interprets one BDS log message emitted by the GameTest framework. */
+export function parseGameTestEvent(message: string): GameTestEvent | undefined {
+  let m: RegExpExecArray | null;
+  if ((m = /Running (\d+) tests? with tag/.exec(message))) return { kind: "running", count: Number(m[1]) };
+  if (/No tests found for tag/.test(message)) return { kind: "no-tests" };
+  if ((m = /^onTestStructureLoaded: (\S+)/.exec(message))) return { kind: "started", name: m[1]! };
+  if ((m = /^onTestPassed: (\S+)/.exec(message))) return { kind: "passed", name: m[1]! };
+  if ((m = /^onTestFailed: (\S+?)(?: - (.*))?$/.exec(message))) {
+    return { kind: "failed", name: m[1]!, message: m[2] ?? "failed" };
+  }
+  return undefined;
+}
 
 /**
  * Boots BDS twice: once to create the world, then again with the "Beta APIs" experiment
@@ -179,17 +193,16 @@ export async function runGameTests(config: AddonConfig, opts: RunOptions & { tag
       if (noTests || (expected !== undefined && results.size >= expected)) resolve();
     };
     server.onLine((l) => {
-      const msg = l.message;
-      let mm: RegExpExecArray | null;
-      if ((mm = RUNNING_RE.exec(msg))) expected = Number(mm[1]);
-      else if (NO_TESTS_RE.test(msg)) noTests = true;
-      else if ((mm = STARTED_TEST_RE.exec(msg))) startedTests.add(mm[1]!);
-      else if ((mm = PASSED_RE.exec(msg))) {
-        results.set(mm[1]!, { name: mm[1]!, classname: "gametest", status: "passed" });
-        if (!opts.verbose) log.success(mm[1]!);
-      } else if ((mm = FAILED_RE.exec(msg))) {
-        results.set(mm[1]!, { name: mm[1]!, classname: "gametest", status: "failed", message: mm[2] ?? "failed" });
-        if (!opts.verbose) log.error(`${mm[1]!}${mm[2] ? ` — ${mm[2]}` : ""}`);
+      const ev = parseGameTestEvent(l.message);
+      if (ev?.kind === "running") expected = ev.count;
+      else if (ev?.kind === "no-tests") noTests = true;
+      else if (ev?.kind === "started") startedTests.add(ev.name);
+      else if (ev?.kind === "passed") {
+        results.set(ev.name, { name: ev.name, classname: "gametest", status: "passed" });
+        if (!opts.verbose) log.success(ev.name);
+      } else if (ev?.kind === "failed") {
+        results.set(ev.name, { name: ev.name, classname: "gametest", status: "failed", message: ev.message });
+        if (!opts.verbose) log.error(`${ev.name} — ${ev.message}`);
       }
       check();
     });
