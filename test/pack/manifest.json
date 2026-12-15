@@ -5,7 +5,7 @@
     "description": "Automated tests. Never ship this pack: it requires the Beta APIs experiment.",
     "uuid": "fdd996e0-07a9-4195-8404-e04809902dd4",
     "version": "0.1.0",
-    "min_engine_version": "1.26.70"
+    "min_engine_version": "1.26.71"
   },
   "modules": [
     {
