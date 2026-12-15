@@ -5,7 +5,7 @@
     "description": "Behavior pack of MCBE Addon Template",
     "uuid": "805abd9d-696f-4d34-b1bf-dfa52709d463",
     "version": "0.1.0",
-    "min_engine_version": "1.26.70"
+    "min_engine_version": "1.26.71"
   },
   "modules": [
     {

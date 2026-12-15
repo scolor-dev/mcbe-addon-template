@@ -5,7 +5,7 @@
     "description": "Resource pack of MCBE Addon Template",
     "uuid": "029d61c1-564a-4d1c-9972-0f985e65e386",
     "version": "0.1.0",
-    "min_engine_version": "1.26.70"
+    "min_engine_version": "1.26.71"
   },
   "modules": [
     {

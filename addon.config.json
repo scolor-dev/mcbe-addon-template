@@ -2,12 +2,12 @@
   "name": "mcbe-addon-template",
   "displayName": "MCBE Addon Template",
   "namespace": "template",
-  "minecraftVersion": "1.26.70",
+  "minecraftVersion": "1.26.71",
   "build": {
     "minify": false
   },
   "bds": {
-    "version": "1.26.70.3",
+    "version": "1.26.71.1",
     "serverProperties": {}
   },
   "test": {
