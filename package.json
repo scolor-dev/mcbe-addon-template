@@ -35,13 +35,13 @@
     "@minecraft/server-gametest": "1.0.0-beta.1.26.70-stable",
     "@minecraft/server-ui": "2.4.0",
     "@minecraft/vanilla-data": "1.26.70",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "esbuild": "0.28.2",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "fflate": "0.8.4",
     "prettier": "3.10.2",
     "prismarine-nbt": "2.8.0",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "typescript-eslint": "8.75.0"
   }
 }
